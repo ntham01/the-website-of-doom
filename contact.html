@@ -270,6 +270,27 @@ if(m==='lite'||(m!=='full'&&safari&&!d.classList.contains('touch')))d.classList.
   .tz-form[hidden] { display: none; }
   .tz-input { width: 220px; padding: 5px 8px 6px; font: inherit; font-size: 15px; color: #1e1d1b; background: #fbf9f4; border: 1px solid #1e1d1b; box-shadow: inset 1px 1px 0 #8b867c; }
   .tz-msg { font-size: 13px; color: #8e3b30; }
+  /* the city picker: a little window of its own that opens above the box */
+  .tz-form { position: relative; }
+  .tz-list { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 30; width: max(100%, 330px); max-width: calc(100vw - 56px); padding: 3px; isolation: isolate; animation: tz-pop 180ms steps(3) both; }
+  .tz-list[hidden] { display: none; }
+  @keyframes tz-pop { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+  .tz-list::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #d9d4c8; border: 1px solid #1e1d1b; box-shadow: inset 1px 1px 0 #f4f1ea, inset -1px -1px 0 #8b867c; }
+  .tz-list::after { content: ""; position: absolute; left: 4px; top: 4px; right: -4px; bottom: -4px; z-index: -2; pointer-events: none; background: repeating-conic-gradient(#1e1d1b 0 25%, transparent 0 50%) 0 0 / 2px 2px; clip-path: polygon(calc(100% - 4px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 4px), calc(100% - 4px) calc(100% - 4px)); }
+  .tz-list-bar { position: relative; isolation: isolate; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 5px 9px 6px; color: #d9d4c8; font-size: 13.5px; font-weight: 700; }
+  .tz-list-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #3a3834 repeating-conic-gradient(#3a3834 0 25%, #5c5953 0 50%) 0 0 / 2px 2px; }
+  .tz-list-count { font-weight: 400; font-size: 12px; color: #b9b3a6; }
+  .tz-list-body { display: block; max-height: var(--tz-list-h, 300px); overflow-y: auto; overscroll-behavior: contain; margin-top: 3px; background: #fbf9f4; border: 1px solid #1e1d1b; box-shadow: inset 1px 1px 0 #8b867c; scrollbar-width: thin; scrollbar-color: #8b867c transparent; }
+  .tz-list-body { position: relative; }
+  .tz-opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 6px 10px 7px; border-bottom: 1px solid rgba(30, 29, 27, 0.1); cursor: var(--cur-hand, pointer); user-select: none; }
+  .tz-opt:last-child { border-bottom: 0; }
+  .tz-opt-name { font-size: 15px; font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tz-opt-name mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
+  .tz-opt-sub { grid-column: 1; font-size: 12px; color: #6e6a62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tz-opt-time { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tz-opt.on { background: #3a3834 repeating-conic-gradient(#3a3834 0 25%, #45423d 0 50%) 0 0 / 2px 2px; color: #f4f1ea; }
+  .tz-opt.on .tz-opt-sub { color: #b9b3a6; }
+  .tz-opt-none { display: block; padding: 10px 10px 11px; font-size: 13.5px; color: #6e6a62; }
   /* ---------- Desktop: one screen, no page scroll. A compact contact strip on top, a big time zone window below ---------- */
   .st-page .st-wrap { overflow: hidden; }
   .ct-wrap { height: 100%; max-width: 1240px; padding-bottom: clamp(22px, 4vh, 44px); } /* breathing room at the bottom */
@@ -761,12 +782,12 @@ for(var k=0;k<document.styleSheets.length;k++){try{walk(document.styleSheets[k].
           <div class="tz-add">
             <button type="button" class="winbtn tz-add-btn">+ Add city</button>
             <span class="tz-form" hidden>
-              <input class="tz-input" list="tz-cities" placeholder="Type a city…" aria-label="City to add" autocomplete="off">
+              <input class="tz-input" placeholder="Type a city…" aria-label="City to add" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false">
+              <span class="tz-list" hidden><span class="tz-list-bar"><span>Cities</span><span class="tz-list-count"></span></span><span class="tz-list-body" role="listbox" aria-label="Cities"></span></span>
               <button type="button" class="winbtn tz-go">Add</button>
               <span class="tz-msg" aria-live="polite"></span>
             </span>
           </div>
-          <datalist id="tz-cities"></datalist>
         </div></div></div></div>
       </section>
     </div></main>
@@ -1151,7 +1172,6 @@ for(var k=0;k<document.styleSheets.length;k++){try{walk(document.styleSheets[k].
   function mountTZ(root) {
   const $ = s => root.querySelector(s);
   const tzGrid = $('.tz-grid'), readout = $('.tz-readout');
-  const dl = $('#tz-cities'); if (dl) dl.innerHTML = CITIES.map(c => `<option value="${esc(c.name)}, ${esc(c.country)}">`).join('');
   const fmtCache = {};
   function parts(tz, t) {
     const f = fmtCache[tz] || (fmtCache[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' }));
@@ -1229,6 +1249,68 @@ for(var k=0;k<document.styleSheets.length;k++){try{walk(document.styleSheets[k].
     click(); input.value = ''; msg.textContent = ''; form.hidden = true; renderAll();
   }
   $('.tz-go').addEventListener('click', addCity);
+  /* ---- the city picker (drawn by the page, so it matches the windows) ---- */
+  const list = $('.tz-list'), lbody = $('.tz-list-body'), lcount = $('.tz-list-count');
+  const uid = 'tzl' + Math.random().toString(36).slice(2, 7);
+  const fold = s => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  let hits = [], act = -1, offs = {}, offsAt = 0;
+  function offOf(tz, now) { if (now - offsAt > 60000) { offs = {}; offsAt = now; } return tz in offs ? offs[tz] : (offs[tz] = offsetMin(tz, now)); }
+  function matches(q) {
+    const taken = c => (c.tz === HOME.tz && c.name === HOME.name) || saved.some(x => x.name === c.name && x.tz === c.tz);
+    const pool = CITIES.filter(c => !taken(c));
+    q = fold(q.trim()); if (!q) return pool;
+    const score = c => {
+      const n = fold(c.name), k = fold(c.country);
+      if (n.startsWith(q)) return 0;
+      if (n.split(/[\s.'-]+/).some(w => w.startsWith(q))) return 1;
+      if (fold(c.name + ', ' + c.country).startsWith(q) || k.startsWith(q)) return 2;
+      if (n.includes(q)) return 3;
+      return k.includes(q) ? 4 : 9;
+    };
+    return pool.map((c, i) => [score(c), i, c]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+  }
+  function mark(name, q) {   // underline the part that matches what was typed
+    q = fold(q.trim()); const i = q ? fold(name).indexOf(q) : -1;
+    return i < 0 ? esc(name) : esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length));
+  }
+  function fitList() {   // never taller than the room above the box inside the window
+    const clip = root.querySelector('.win-clip') || root, room = input.getBoundingClientRect().top - clip.getBoundingClientRect().top - 52;
+    list.style.setProperty('--tz-list-h', Math.max(132, Math.min(300, room)) + 'px');
+    list.style.maxWidth = Math.max(220, clip.getBoundingClientRect().right - input.getBoundingClientRect().left - 14) + 'px';   // and never wider than the window
+  }
+  function drawList() {
+    const q = input.value, now = Date.now(), ho = offOf(HOME.tz, now);
+    hits = matches(q); act = q.trim() && hits.length ? 0 : -1;
+    lcount.textContent = hits.length ? hits.length + (hits.length === 1 ? ' city' : ' cities') : '';
+    lbody.innerHTML = hits.length ? hits.map((c, i) => {
+      const p = parts(c.tz, now);
+      return `<span class="tz-opt${i === act ? ' on' : ''}" role="option" id="${uid}-${i}" data-i="${i}" aria-selected="${i === act}"><span class="tz-opt-name">${mark(c.name, q)}</span><span class="tz-opt-sub">${esc(c.country)} · ${diff(offOf(c.tz, now) - ho)}</span><span class="tz-opt-time">${String(p.h).padStart(2, '0')}:${String(p.m).padStart(2, '0')}</span></span>`;
+    }).join('') : `<span class="tz-opt-none">No city by that name. Try a nearby big city.</span>`;
+    lbody.scrollTop = 0; syncAct();
+  }
+  function syncAct(scroll) {
+    lbody.querySelectorAll('.tz-opt').forEach(o => { const on = Number(o.dataset.i) === act; o.classList.toggle('on', on); o.setAttribute('aria-selected', on); });
+    if (act >= 0) { input.setAttribute('aria-activedescendant', `${uid}-${act}`); if (scroll) { const o = lbody.querySelector(`[data-i="${act}"]`); if (o) { const t = o.offsetTop, b = t + o.offsetHeight; if (t < lbody.scrollTop) lbody.scrollTop = t; else if (b > lbody.scrollTop + lbody.clientHeight) lbody.scrollTop = b - lbody.clientHeight; } } }
+    else input.removeAttribute('aria-activedescendant');
+  }
+  function openList() { if (form.hidden) return; fitList(); drawList(); list.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+  function closeList() { list.hidden = true; act = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+  function pick(i) { const c = hits[i]; if (!c) return; input.value = c.name + ', ' + c.country; closeList(); addCity(); }
+  input.addEventListener('input', () => { msg.textContent = ''; openList(); });
+  input.addEventListener('focus', openList);
+  input.addEventListener('click', () => { if (list.hidden) openList(); });
+  input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) closeList(); }, 0));
+  lbody.addEventListener('mousedown', e => e.preventDefault());   // keep typing focus while picking
+  lbody.addEventListener('mousemove', e => { const o = e.target.closest('.tz-opt'); if (o && Number(o.dataset.i) !== act) { act = Number(o.dataset.i); syncAct(); } });
+  lbody.addEventListener('click', e => { const o = e.target.closest('.tz-opt'); if (o) pick(Number(o.dataset.i)); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (list.hidden) openList(); if (!hits.length) return;
+      act = e.key === 'ArrowDown' ? (act + 1) % hits.length : (act <= 0 ? hits.length - 1 : act - 1); syncAct(true);
+    } else if (e.key === 'Enter' && !list.hidden && act >= 0) { e.preventDefault(); e.stopImmediatePropagation(); pick(act); }
+    else if (e.key === 'Escape' && !list.hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeList(); }
+    else if (e.key === 'Tab') closeList();
+  });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCity(); } if (e.key === 'Escape') { form.hidden = true; } });
   render(); setInterval(() => { if (pinned === null && root.isConnected) render(); }, 30000);
   const inst = { root, redraw: () => { if (pinned === null) render(); else { saved = loadSaved(); render(); } } };
