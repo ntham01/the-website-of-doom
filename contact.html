@@ -1317,12 +1317,12 @@ for(var k=0;k<document.styleSheets.length;k++){try{walk(document.styleSheets[k].
   input.addEventListener('focus', openList);
   input.addEventListener('click', () => { if (list.hidden) openList(); });
   input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) closeList(); }, 0));
-  lbody.addEventListener('wheel', e => {   // the list scrolls a touch slower than the page (70%)
+  lbody.addEventListener('wheel', e => {   // the list scrolls a touch slower than the page (60%)
     if (e.ctrlKey || !e.deltaY) return;
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? lbody.clientHeight : 1);
     const max = lbody.scrollHeight - lbody.clientHeight;
     if ((px < 0 && lbody.scrollTop <= 0) || (px > 0 && lbody.scrollTop >= max)) { e.preventDefault(); return; }
-    e.preventDefault(); lbody.scrollTop = Math.max(0, Math.min(max, lbody.scrollTop + px * 0.7));
+    e.preventDefault(); lbody.scrollTop = Math.max(0, Math.min(max, lbody.scrollTop + px * 0.6));
   }, { passive: false });
   lbody.addEventListener('mousedown', e => e.preventDefault());   // keep typing focus while picking
   lbody.addEventListener('mousemove', e => { const o = e.target.closest('.tz-opt'); if (o && Number(o.dataset.i) !== act) { act = Number(o.dataset.i); syncAct(); } });
